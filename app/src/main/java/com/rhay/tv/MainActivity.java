@@ -1,0 +1,14 @@
+package com.rhay.tv;
+import android.app.*;import android.os.*;import android.graphics.Color;import android.widget.*;import android.view.*;import androidx.media3.exoplayer.ExoPlayer;import androidx.media3.common.MediaItem;import androidx.media3.ui.PlayerView;
+public class MainActivity extends Activity {
+ExoPlayer player; LinearLayout root, channels; EditText url; PlayerView view;
+public void onCreate(Bundle b){super.onCreate(b);root=new LinearLayout(this);root.setOrientation(1);root.setPadding(24,32,24,16);root.setBackgroundColor(Color.BLACK);setContentView(root);
+TextView title=new TextView(this);title.setText("RHAY TV  •  AO VIVO");title.setTextSize(25);title.setTextColor(Color.WHITE);root.addView(title);
+player=new ExoPlayer.Builder(this).build();view=new PlayerView(this);view.setPlayer(player);root.addView(view,new LinearLayout.LayoutParams(-1, getResources().getDisplayMetrics().widthPixels*9/16));
+url=new EditText(this);url.setSingleLine(true);url.setHint("URL HTTPS de lista autorizada");url.setTextColor(Color.WHITE);root.addView(url);
+Button load=new Button(this);load.setText("IMPORTAR LISTA");load.setTextColor(Color.WHITE);load.setBackgroundColor(0xffb71c1c);root.addView(load);load.setOnClickListener(v->importList(url.getText().toString().trim()));
+ScrollView scroll=new ScrollView(this);channels=new LinearLayout(this);channels.setOrientation(1);scroll.addView(channels);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+TextView info=new TextView(this);info.setText("Importe uma lista M3U autorizada para começar.");channels.addView(info);}
+void importList(String link){if(!link.startsWith("https://")){Toast.makeText(this,"Use uma URL HTTPS",0).show();return;}new Thread(()->{try{java.net.URLConnection c=new java.net.URL(link).openConnection();c.setConnectTimeout(10000);c.setReadTimeout(10000);java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));java.util.ArrayList<String[]> items=new java.util.ArrayList<>();String line,name="Canal";while((line=reader.readLine())!=null&&items.size()<2000){if(line.startsWith("#EXTINF")){int p=line.lastIndexOf(',');name=p>=0?line.substring(p+1):"Canal";}else if(line.startsWith("https://")){items.add(new String[]{name,line});name="Canal";}}reader.close();runOnUiThread(()->{channels.removeAllViews();for(String[] item:items){Button btn=new Button(this);btn.setText(item[0]);channels.addView(btn);btn.setOnClickListener(v->{player.setMediaItem(MediaItem.fromUri(item[1]));player.prepare();player.play();});}if(items.isEmpty())Toast.makeText(this,"Nenhum canal HTTPS encontrado",1).show();});}catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Falha ao importar lista",1).show());}}).start();}
+protected void onStop(){super.onStop();if(player!=null)player.pause();}protected void onDestroy(){if(player!=null)player.release();super.onDestroy();}
+}
